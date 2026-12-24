@@ -84,7 +84,7 @@ export function buildAgent25TaskPlan(
     matchScore: 0,
   }]).slice(0, maxSpecialists);
 
-  const assignments: Agent25SpecialistAssignment[] = selected.map(({ agent, matchedKeywords, matchScore }) => ({
+  const assignments: Agent25SpecialistAssignment[] = selected.map(({ agent, matchedKeywords, matchScore }): Agent25SpecialistAssignment => ({
     agentId: agent.id,
     name: agent.name,
     pillar: agent.pillar,
