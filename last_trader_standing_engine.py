@@ -87,7 +87,7 @@ def replay(seat,start,end,m,slip=2.,fee=1.):
    if n:cash-=n*px+fee;holding=sig;qty=n;entry=px;entryday=day;entrysess=j+1
   eq=cash+(qty*m[holding][j]["close"] if holding else 0);peak=max(peak,eq);dd=max(dd,(peak-eq)/peak*100);curve.append(dict(session=j+1,date=day,equity=round(eq,2)))
  if holding:
-  j=end-1;day=m[holding][j]["date"];px=m[holding][j]["close"]*(1-slip/10000);pro=qty*px-fee;pnl=pro-(qty*entry+fee);trades.append(Trade(holding,entryday,day,entrysess,j+1,round(entry,4),round(px,4),qty,2*fee,round(pnl,2)));cash+=pro
+  j=end-1;day=m[holding][j]["date"];px=m[holding][j]["close"]*(1-slip/10000);pro=qty*px-fee;pnl=pro-(qty*entry+fee);trades.append(Trade(holding,entryday,day,entrysess,j+1,round(entry,4),round(px,4),qty,2*fee,round(pnl,2)));cash+=pro;peak=max(peak,cash);dd=max(dd,(peak-cash)/peak*100)
   if curve:curve[-1]["equity"]=round(cash,2)
  return round(cash-CAP,2),round(dd,2),trades,curve
 def run(prices=None,seal=False):
