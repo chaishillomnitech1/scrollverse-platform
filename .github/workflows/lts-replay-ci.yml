@@ -1,0 +1,45 @@
+name: LTS-001 Replay CI
+
+on:
+  pull_request:
+    paths:
+      - "last_trader_standing_engine.py"
+      - "scrollverse_continuity_engine.py"
+      - "Makefile"
+      - ".github/workflows/lts-replay-ci.yml"
+  push:
+    branches: [main]
+    paths:
+      - "last_trader_standing_engine.py"
+      - "scrollverse_continuity_engine.py"
+      - "Makefile"
+      - ".github/workflows/lts-replay-ci.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  offline-replay:
+    name: Validate engine and continuity seal
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile Python sources
+        run: python3 -m py_compile last_trader_standing_engine.py scrollverse_continuity_engine.py
+      - name: Run six-seat replay and seal report
+        run: make lts-replay
+      - name: Verify report and event ledger
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          report = json.loads(Path("logs/lts001_audit_report.json").read_text())
+          events = [json.loads(line) for line in Path("logs/continuity_events.jsonl").read_text().splitlines() if line.strip()]
+          assert len(report["leaderboard"]) == 6
+          assert report["is_demo_data"] is True
+          assert report["live_execution_authority"] == "NONE"
+          assert events and events[-1]["domain"] == "LTS-001"
+          assert events[-1]["artifact_sha256"]
+          print("LTS-001 report and continuity seal verified.")
+          PY
