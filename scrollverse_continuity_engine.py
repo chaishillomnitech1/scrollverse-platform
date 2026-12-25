@@ -22,8 +22,18 @@ class ContinuityEngine:
    body={k:v for k,v in e.items() if k!="event_hash"}
    if e.get("previous_event_hash")!=prev: raise ValueError(f"Broken previous-event link at event {n}")
    if e.get("event_hash")!=digest(canonical(body)): raise ValueError(f"Event hash mismatch at event {n}")
+   artifact_path=e.get("artifact_path")
+   expected=e.get("artifact_sha256")
+   if not artifact_path or not expected:
+    raise ValueError(f"Missing artifact reference or SHA-256 at event {n}")
+   artifact=Path(artifact_path)
+   if not artifact.is_file():
+    raise ValueError(f"Referenced artifact is missing at event {n}: {artifact_path}")
+   actual=digest(artifact.read_bytes())
+   if actual!=expected:
+    raise ValueError(f"Artifact SHA-256 mismatch at event {n}: {artifact_path}")
    prev=e["event_hash"]
-  return {"valid":True,"event_count":len(events),"head_hash":prev}
+  return {"valid":True,"event_count":len(events),"head_hash":prev,"artifacts_verified":len(events)};
  def record_event(self,*,event_id,domain,event_type,status_tag,author,payload,artifact_path):
   artifact=Path(artifact_path)
   if not artifact.is_file(): raise FileNotFoundError("Cannot seal missing artifact: "+str(artifact))
