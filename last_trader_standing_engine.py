@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """LTS-001 six-seat offline research replay. No live trading authority."""
-import argparse,csv,json,random
+import argparse,csv,json,random,secrets
 from dataclasses import asdict,dataclass,field
 from datetime import date,datetime,timedelta,timezone
 from pathlib import Path
@@ -90,7 +90,7 @@ def replay(seat,start,end,m,slip=2.,fee=1.):
   j=end-1;day=m[holding][j]["date"];px=m[holding][j]["close"]*(1-slip/10000);pro=qty*px-fee;pnl=pro-(qty*entry+fee);trades.append(Trade(holding,entryday,day,entrysess,j+1,round(entry,4),round(px,4),qty,2*fee,round(pnl,2)));cash+=pro;peak=max(peak,cash);dd=max(dd,(peak-cash)/peak*100)
   if curve:curve[-1]["equity"]=round(cash,2)
  return round(cash-CAP,2),round(dd,2),trades,curve
-def run(prices=None,seal=False):
+def run(prices=None,seal=False,ledger_path=None):
  demo=prices is None;m=synth(Path("logs/lts_offline_synthetic_prices.csv")) if demo else load(prices);seats=[]
  for code,(name,formula) in META.items():
   e=Seat(code,"LTS "+name+" Trader",formula);p,d,t,c=replay(code,WARM,QEND,m);e.qual_net_profit=p;e.qual_max_dd_pct=d;e.qual_trade_count=len(t);e.qual_trades=[asdict(x) for x in t];e.qual_equity_curve=c;e.largest_winner=max([x.net_pnl for x in t if x.net_pnl>0] or [0]);e.adjusted_qual_profit=round(p-e.largest_winner,2)
@@ -105,16 +105,22 @@ def run(prices=None,seal=False):
    if sd>10:e.fired_reasons.append("STRESSED_DRAWDOWN_GT_10")
    if hp<=0 or sp<=0:e.fired_reasons.append("HOLDOUT_PROFIT_NOT_POSITIVE")
   e.status="FIRED" if e.fired_reasons else "SURVIVOR";seats.append(e)
- survivors=sorted([e for e in seats if e.status=="SURVIVOR"],key=lambda e:(-e.stressed_holdout_profit,e.holdout_max_dd_pct,e.seat));win=survivors[0] if survivors else None;rid="LTS001-"+datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
+ survivors=sorted([e for e in seats if e.status=="SURVIVOR"],key=lambda e:(-e.stressed_holdout_profit,e.holdout_max_dd_pct,e.seat));win=survivors[0] if survivors else None;ts_part=datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S-%f");rid=f"LTS001-{ts_part}-{secrets.token_hex(3)}"
  report=dict(project_id="LTS-001",run_id=rid,is_demo_data=demo,data_source="OFFLINE_SYNTHETIC_PROTOTYPE_DATA" if demo else "HISTORICAL_CSV",starting_capital_per_seat=CAP,live_execution_authority="NONE",implementation_status="PROTOTYPE_REVIEW",hiring_decision=("RESEARCH CANDIDATE: "+win.seat if win else "NO HIRE"),leaderboard=[asdict(x) for x in seats])
- out=Path("logs/lts001_audit_report.json");out.parent.mkdir(exist_ok=True);out.write_text(json.dumps(report,indent=2)+"\n",encoding="utf-8")
+ report_bytes=(json.dumps(report,indent=2)+"\n").encode("utf-8")
+ runs_dir=Path("logs/lts_runs");runs_dir.mkdir(parents=True,exist_ok=True)
+ immutable_report_path=runs_dir/(rid+".json")
+ if immutable_report_path.exists():raise FileExistsError("Refusing to overwrite immutable LTS run artifact: "+str(immutable_report_path))
+ immutable_report_path.write_bytes(report_bytes)
+ latest_mirror_path=Path("logs/lts001_audit_report.json");latest_mirror_path.parent.mkdir(parents=True,exist_ok=True);latest_mirror_path.write_bytes(report_bytes)
  if seal:
   from scrollverse_continuity_engine import ContinuityEngine
-  ContinuityEngine().record_event(event_id="SV-"+rid,domain="LTS-001",event_type="quantitative_replay",status_tag="PROTOTYPED" if demo else "TESTED",author="LTS-001 research engine",payload={"run_id":rid,"data_source":report["data_source"],"hiring_decision":report["hiring_decision"],"survivor_count":len(survivors)},artifact_path=out)
+  eng=ContinuityEngine(ledger_path=ledger_path) if ledger_path else ContinuityEngine()
+  eng.record_event(event_id="SV-"+rid,domain="LTS-001",event_type="quantitative_replay",status_tag="PROTOTYPED" if demo else "TESTED",author="LTS-001 research engine",payload={"run_id":rid,"data_source":report["data_source"],"hiring_decision":report["hiring_decision"],"survivor_count":len(survivors)},artifact_path=immutable_report_path)
  return report
 def main():
- p=argparse.ArgumentParser();p.add_argument("--prices",type=Path);p.add_argument("--seal",action="store_true");a=p.parse_args()
- try:r=run(a.prices,a.seal)
+ p=argparse.ArgumentParser();p.add_argument("--prices",type=Path);p.add_argument("--seal",action="store_true");p.add_argument("--ledger",type=Path,help="Optional path to target continuity JSONL ledger");a=p.parse_args()
+ try:r=run(a.prices,a.seal,a.ledger)
  except (ValueError,ImportError) as e:p.exit(2,"ERROR: "+str(e)+"\n")
  print(json.dumps({k:v for k,v in r.items() if k!="leaderboard"}|{"seats":[{"seat":x["seat"],"status":x["status"],"qual_net_profit":x["qual_net_profit"],"adjusted_qual_profit":x["adjusted_qual_profit"],"holdout_net_profit":x["holdout_net_profit"],"stressed_holdout_profit":x["stressed_holdout_profit"],"stressed_max_dd_pct":x["stressed_max_dd_pct"],"fired_reasons":x["fired_reasons"]} for x in r["leaderboard"]]},indent=2))
 if __name__=="__main__":main()
