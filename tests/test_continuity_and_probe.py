@@ -40,20 +40,19 @@ class ProbeTests(unittest.TestCase):
   self.assertTrue(bad);self.assertTrue(markers["PROTOTYPE_REVIEW"]);self.assertTrue(markers["HYPOTHETICAL"])
  def test_https_required(self):
   with self.assertRaises(ValueError):probe("http://example.org",["/"])
-if __name__=="__main__":unittest.main()
 
 class ContinuityRegressionTests(unittest.TestCase):
  def test_continuity_rejects_missing_artifact_digest_key(self):
   """Removing artifact_sha256 entirely must fail verification."""
   with tempfile.TemporaryDirectory() as d:
-   p=Path(d);ledger=p/"continuity.jsonl";artifact=p/"evidence.json";artifact.write_text('{"pr":21,"status":"TESTED"}\\n',encoding="utf-8")
+   p=Path(d);ledger=p/"continuity.jsonl";artifact=p/"evidence.json";artifact.write_text('{"pr":21,"status":"TESTED"}\n',encoding="utf-8")
    engine_script=Path(__file__).resolve().parents[1]/"scrollverse_continuity_engine.py"
    subprocess.run([sys.executable,str(engine_script),"--ledger",str(ledger),"event","--id","SV-TEST-MISSING-DIGEST-01","--domain","SCROLLVERSE_PLATFORM","--type","verification","--status","TESTED","--artifact",str(artifact)],check=True,capture_output=True,text=True)
    lines=ledger.read_text(encoding="utf-8").splitlines();rec=json.loads(lines[-1]);rec.pop("artifact_sha256",None)
    body={k:v for k,v in rec.items() if k!="event_hash"}
    canonical=json.dumps(body,sort_keys=True,separators=(",",":"),ensure_ascii=False).encode("utf-8")
    rec["event_hash"]=hashlib.sha256(canonical).hexdigest();lines[-1]=json.dumps(rec,sort_keys=True,ensure_ascii=False)
-   ledger.write_text("\\n".join(lines)+"\\n",encoding="utf-8")
+   ledger.write_text("\n".join(lines)+"\n",encoding="utf-8")
    proc=subprocess.run([sys.executable,str(engine_script),"--ledger",str(ledger),"verify"],capture_output=True,text=True,check=False)
    self.assertNotEqual(proc.returncode,0)
    self.assertIn("Missing artifact reference or SHA-256",proc.stderr)
@@ -75,3 +74,5 @@ class ContinuityRegressionTests(unittest.TestCase):
     self.assertTrue(artifact.is_file(),str(artifact))
    proc=subprocess.run([sys.executable,str(engine_script),"--ledger",str(ledger),"verify"],cwd=p,capture_output=True,text=True,check=False)
    self.assertEqual(proc.returncode,0,proc.stderr)
+
+if __name__=="__main__":unittest.main()
