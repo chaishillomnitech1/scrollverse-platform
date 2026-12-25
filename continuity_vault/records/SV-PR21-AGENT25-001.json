@@ -1,0 +1,15 @@
+{
+ "record_id":"SV-PR21-AGENT25-001",
+ "repository":"chaishillomnitech1/scrollverse-platform",
+ "pull_request":21,
+ "pull_request_url":"https://github.com/chaishillomnitech1/scrollverse-platform/pull/21",
+ "state":"MERGED",
+ "merge_commit":"bef47061b202cc86ca52a4d7b10dacbdd9a6f103",
+ "head_commit":"58fd46eeb41b88c14dd8fbb259adeb15194c11ec",
+ "ci":{"run_id":51736403618,"url":"https://github.com/chaishillomnitech1/scrollverse-platform/actions/runs/51736403618","head_sha":"58fd46eeb41b88c14dd8fbb259adeb15194c11ec","typecheck":"PASS","unit_tests":"PASS","production_build":"PASS"},
+ "changed_files":["client/src/App.tsx","client/src/pages/LastTraderStandingArena.tsx"],
+ "implementation_status":["IMPLEMENTED","TESTED","MERGED"],
+ "production_live_status":"UNVERIFIED",
+ "authority":{"live_execution_authority":"NONE","wallet_signing_authority":"NONE","transaction_execution":"DISABLED"},
+ "evidence_note":"PR and CI evidence only; no production deployment or runtime health claim."
+}

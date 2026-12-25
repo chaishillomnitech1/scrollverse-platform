@@ -1,0 +1,41 @@
+name: Continuity Engine and Probe CI
+
+on:
+  pull_request:
+    paths:
+      - "scrollverse_continuity_engine.py"
+      - "verify_live_deployment.py"
+      - "tests/test_continuity_and_probe.py"
+      - "continuity_vault/**"
+      - "Makefile"
+      - ".github/workflows/continuity-probe-ci.yml"
+  push:
+    branches: [main]
+    paths:
+      - "scrollverse_continuity_engine.py"
+      - "verify_live_deployment.py"
+      - "tests/test_continuity_and_probe.py"
+      - "continuity_vault/**"
+      - "Makefile"
+      - ".github/workflows/continuity-probe-ci.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  continuity-and-probe:
+    name: Verify offline ledger and read-only probe
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile Python sources
+        run: python3 -m py_compile scrollverse_continuity_engine.py verify_live_deployment.py tests/test_continuity_and_probe.py
+      - name: Run unit tests
+        run: python3 -m unittest discover -s tests -p "test_continuity_and_probe.py" -v
+      - name: Verify CLI safety gate
+        run: |
+          if python3 verify_live_deployment.py --url https://example.com --seal-live; then
+            echo "Unexpected LIVE seal success"
+            exit 1
+          fi
