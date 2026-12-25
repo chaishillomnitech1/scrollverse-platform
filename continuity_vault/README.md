@@ -1,0 +1,22 @@
+# Continuity Vault
+
+Repository-local append-only evidence stream, separate from the existing LTS runtime ledger under logs/.
+
+- events.jsonl: committed hash-linked events.
+- records/: evidence artifacts referenced by events.
+- checkpoints/: checkpoint snapshots.
+- exports/: generated portable .svpack bundles (not committed by default).
+
+Commands:
+
+```bash
+python3 scrollverse_continuity_engine.py --ledger continuity_vault/events.jsonl verify
+python3 scrollverse_continuity_engine.py --ledger continuity_vault/events.jsonl checkpoint --id CP-PR21-MERGED --note 'PR #21 merged; production remains unverified'
+python3 scrollverse_continuity_engine.py --ledger continuity_vault/events.jsonl export --out continuity_vault/exports/scrollverse_pr21.svpack
+```
+
+The ledger verifies canonical event hashes and previous-event links; each event fingerprints its artifact. Export includes a manifest, ledger, and available referenced artifacts. Checkpoints never imply deployment.
+
+The HTTPS probe inventories bounded same-origin static resources and inline scripts. It does not execute a browser or exhaustively inspect dynamic chunks, CSS imports, workers, source maps, fetch/XHR destinations, or external assets. Static pattern absence is not proof of no signing capability. --seal-live is deliberately disabled. Human review and separate deployment/runtime evidence are mandatory.
+
+Authority: live_execution_authority NONE; wallet_signing_authority NONE; transaction_execution DISABLED; production_live_status UNVERIFIED.
