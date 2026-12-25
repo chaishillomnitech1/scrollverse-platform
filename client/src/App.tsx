@@ -13,9 +13,14 @@ import EmpireDashboard from "./pages/EmpireDashboard";
 import Agent25Embed from "./pages/Agent25Embed";
 import Agent25VisitorChat from "./components/Agent25VisitorChat";
 import LastTraderStandingArena from "./pages/LastTraderStandingArena";
+
+function LastTraderStandingRoute() {
+  return <LastTraderStandingArena />;
+}
+
 function Router(){return <Switch>
 <Route path={"/agent25/embed"} component={Agent25Embed}/>
-<Route path={"/research/lts-001"} component={LastTraderStandingArena}/>
+<Route path={"/research/lts-001"} component={LastTraderStandingRoute}/>
 <Route path={"/"} component={Home}/>
 <Route path={"/broadcast"} component={SovereignBroadcast}/>
 <Route path={"/fleet"} component={RedDiamondFleet}/>
