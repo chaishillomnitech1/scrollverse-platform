@@ -9,6 +9,24 @@ class ContinuityTests(unittest.TestCase):
    e=ContinuityEngine(p/"events.jsonl");first=e.record_event(event_id="E1",domain="T",event_type="record",status_tag="TESTED",author="test",payload={},artifact_path=a)
    cp=e.checkpoint("CP1","snapshot",p/"cp.json");self.assertEqual(cp["previous_event_hash"],first["event_hash"]);self.assertTrue(e.verify()["valid"])
    self.assertEqual(e.export_svpack(p/"bundle.svpack")["event_count"],2)
+ def test_artifact_tamper_detected(self):
+  with tempfile.TemporaryDirectory() as d:
+   p=Path(d);a=p/"evidence.json";a.write_text('{"original":true}')
+   e=ContinuityEngine(p/"events.jsonl")
+   e.record_event(event_id="E1",domain="T",event_type="record",status_tag="TESTED",author="test",payload={},artifact_path=a)
+   a.write_text('{"original":false}')
+   with self.assertRaisesRegex(ValueError,"Artifact SHA-256 mismatch"):
+    e.verify()
+   with self.assertRaisesRegex(ValueError,"Artifact SHA-256 mismatch"):
+    e.export_svpack(p/"tampered.svpack")
+ def test_missing_artifact_detected(self):
+  with tempfile.TemporaryDirectory() as d:
+   p=Path(d);a=p/"evidence.json";a.write_text("evidence")
+   e=ContinuityEngine(p/"events.jsonl")
+   e.record_event(event_id="E1",domain="T",event_type="record",status_tag="TESTED",author="test",payload={},artifact_path=a)
+   a.unlink()
+   with self.assertRaisesRegex(ValueError,"Referenced artifact is missing"):
+    e.verify()
  def test_tamper_detected(self):
   with tempfile.TemporaryDirectory() as d:
    p=Path(d);a=p/"a";a.write_text("x");e=ContinuityEngine(p/"events.jsonl")
