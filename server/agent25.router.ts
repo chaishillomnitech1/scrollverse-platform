@@ -35,7 +35,7 @@ function getProviderConfig() {
 
 const visitorMessage = z.object({
   role: z.enum(["user", "assistant"]),
-  content: z.string().trim().min(1).max(2000),
+  content: z.string().min(1).max(2000).refine((value) => value.trim().length > 0),
 });
 export const agent25ChatInputSchema = z.object({
   siteId: z.enum(siteIds).default("generic"),
