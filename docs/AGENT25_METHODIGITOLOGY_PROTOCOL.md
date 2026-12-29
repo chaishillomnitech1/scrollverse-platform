@@ -42,3 +42,13 @@ The canonical JSON Schema and EBNF live in the OmniBuilderZero repository under 
 ## Maturity
 
 This protocol is integrated in a feature branch. Typecheck, tests, staging behavior, and runtime connectivity must be verified independently. Production activation is not included.
+
+## Automated verification gate
+
+The exact pull-request head must pass the repository's Agent 25 CI workflow:
+
+- `pnpm check` — TypeScript typecheck.
+- `pnpm test` — complete Vitest suite, including Methodigitology trust-boundary regressions.
+- `pnpm build` — production build.
+
+A run against an earlier commit does not validate a later head. Record the tested commit SHA and inspect the complete workflow result before treating this integration as verified. Staging acceptance and production activation remain separate gates.
