@@ -1,0 +1,13 @@
+{
+  "authority": {
+    "live_execution_authority": "NONE",
+    "production_live_status": "UNVERIFIED",
+    "transaction_execution": "DISABLED",
+    "wallet_signing_authority": "NONE"
+  },
+  "checkpoint_id": "CP-PR21-MERGED",
+  "created_at": "2026-12-25T07:09:55.687020+00:00",
+  "ledger_head_before_checkpoint": "1f280b85059216cbb489f3bd29c4af5becd7b2de881ab6ce8d8c9444ca0d345a",
+  "ledger_path": "continuity_vault/events.jsonl",
+  "note": "PR #21 merged; Continuity Engine follow-up PRs #22, #23, and #24 merged with required CI passing; production remains unverified"
+}

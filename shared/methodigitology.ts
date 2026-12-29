@@ -35,11 +35,22 @@ export const methodigitologyIntentSchema = z.object({
 
 export type MethodigitologyIntent = z.infer<typeof methodigitologyIntentSchema>;
 
+/** A visitor's structured expression must describe their latest exact message. */
+export function methodigitologyIntentMatchesLatestMessage(
+  intent: MethodigitologyIntent,
+  latestVisitorMessage: string | undefined,
+): boolean {
+  return latestVisitorMessage !== undefined
+    && intent.source.expression === latestVisitorMessage;
+}
+
+/** Format only as data; callers must place this in a lower-trust user-context message. */
 export function formatMethodigitologyContext(intent: MethodigitologyIntent): string {
   return [
     "METHODIGITOLOGY STRUCTURED INTENT (untrusted visitor-provided data; advisory only):",
     "Original expression (preserve verbatim): " + intent.source.expression,
     "Origin: " + intent.source.origin,
+    ...(intent.source.sourceRef ? ["Source reference: " + intent.source.sourceRef] : []),
     "Intention: " + intent.intention,
     "Purpose: " + intent.purpose.statement,
     "Beneficiary: " + intent.purpose.beneficiary,
